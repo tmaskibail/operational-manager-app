@@ -182,6 +182,60 @@ def get_copy_forward_filters():
         raise HTTPException(status_code=500, detail=str(e))
 
 
+@app.post("/api/copy-forward-filters", status_code=201)
+def create_copy_forward_filter(body: CopyForwardFilterCreate):
+    try:
+        new_id = str(uuid.uuid4())
+        now = datetime.now(timezone.utc).isoformat()
+        filter_json = json.dumps(body.filter)
+
+        if APP_ENV == "local":
+            cursor = local_db_conn.cursor()
+            cursor.execute(
+                "INSERT INTO copy_forward_config VALUES (?, ?, ?, ?, ?, ?, ?)",
+                (new_id, filter_json, "system", now, "system", now, int(body.is_active)),
+            )
+            local_db_conn.commit()
+            cursor.execute(
+                "SELECT id, filter, created_by, create_ts, updated_by, update_ts, is_active"
+                " FROM copy_forward_config WHERE id = ?",
+                (new_id,),
+            )
+            row = cursor.fetchone()
+            return {
+                "id": row[0], "filter": row[1], "created_by": row[2],
+                "create_ts": row[3], "updated_by": row[4], "update_ts": row[5],
+                "is_active": bool(row[6]),
+            }
+        else:
+            connection = sql.connect(
+                server_hostname=os.getenv("DATABRICKS_SERVER_HOSTNAME"),
+                http_path=os.getenv("DATABRICKS_HTTP_PATH"),
+                access_token=os.getenv("DATABRICKS_TOKEN"),
+            )
+            cursor = connection.cursor()
+            cursor.execute(
+                "INSERT INTO your_catalog.your_schema.copy_forward_config VALUES (%s, %s, %s, %s, %s, %s, %s)",
+                (new_id, filter_json, "system", now, "system", now, int(body.is_active)),
+            )
+            cursor.execute(
+                "SELECT id, filter, created_by, create_ts, updated_by, update_ts, is_active"
+                " FROM your_catalog.your_schema.copy_forward_config WHERE id = %s",
+                (new_id,),
+            )
+            row = cursor.fetchone()
+            result = {
+                "id": row.id, "filter": row.filter, "created_by": row.created_by,
+                "create_ts": str(row.create_ts), "updated_by": row.updated_by,
+                "update_ts": str(row.update_ts), "is_active": bool(row.is_active),
+            }
+            cursor.close()
+            connection.close()
+            return result
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
 # 4. Mount React static files (Fails gracefully if the dist folder hasn't been built yet)
 if os.path.exists("frontend/dist"):
     app.mount("/", StaticFiles(directory="frontend/dist", html=True), name="static")

@@ -1,3 +1,4 @@
+import json
 import pytest
 from fastapi.testclient import TestClient
 from backend.main import app
@@ -59,3 +60,35 @@ def test_get_filter_fields_has_fields_list(client):
 def test_get_filter_fields_contains_desk(client):
     response = client.get("/api/filter-fields")
     assert "desk" in response.json()["fields"]
+
+
+def test_post_copy_forward_filter_returns_201(client):
+    response = client.post("/api/copy-forward-filters", json={"filter": {"desk": ["EMEA"]}, "is_active": True})
+    assert response.status_code == 201
+
+
+def test_post_copy_forward_filter_returns_full_record(client):
+    response = client.post("/api/copy-forward-filters", json={"filter": {"desk": ["EMEA"]}, "is_active": True})
+    data = response.json()
+    assert set(data.keys()) == {"id", "filter", "created_by", "create_ts", "updated_by", "update_ts", "is_active"}
+
+
+def test_post_copy_forward_filter_sets_system_audit_fields(client):
+    response = client.post("/api/copy-forward-filters", json={"filter": {"desk": ["EMEA"]}, "is_active": False})
+    data = response.json()
+    assert data["created_by"] == "system"
+    assert data["updated_by"] == "system"
+    assert data["is_active"] is False
+
+
+def test_post_copy_forward_filter_stores_filter_as_json_string(client):
+    payload_filter = {"desk": ["EMEA"], "currency": ["USD"]}
+    response = client.post("/api/copy-forward-filters", json={"filter": payload_filter, "is_active": True})
+    data = response.json()
+    assert json.loads(data["filter"]) == payload_filter
+
+
+def test_post_copy_forward_filter_increments_row_count(client):
+    initial_count = len(client.get("/api/copy-forward-filters").json())
+    client.post("/api/copy-forward-filters", json={"filter": {"desk": ["TEST"]}, "is_active": True})
+    assert len(client.get("/api/copy-forward-filters").json()) == initial_count + 1
