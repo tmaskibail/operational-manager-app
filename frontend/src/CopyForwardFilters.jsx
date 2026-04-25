@@ -1,9 +1,12 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import axios from 'axios';
 import { AgGridReact } from 'ag-grid-react';
+import { ModuleRegistry, AllCommunityModule } from 'ag-grid-community';
 import 'ag-grid-community/styles/ag-grid.css';
 import 'ag-grid-community/styles/ag-theme-alpine.css';
 import FilterModal from './FilterModal';
+
+ModuleRegistry.registerModules([AllCommunityModule]);
 
 function FilterTagsRenderer({ value, data }) {
   if (value == null || data == null) return null;
