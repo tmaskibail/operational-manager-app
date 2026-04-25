@@ -159,10 +159,6 @@ function FilterModal({ record, onSave, onClose }) {
           </div>
         </div>
 
-        {error && (
-          <div style={{ color: '#f44336', fontSize: '11px', marginBottom: '10px' }}>{error}</div>
-        )}
-
         <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
           <button
             onClick={onClose}
@@ -178,6 +174,10 @@ function FilterModal({ record, onSave, onClose }) {
             {saving ? 'Saving...' : 'Save'}
           </button>
         </div>
+
+        {error && (
+          <div style={{ color: '#f44336', fontSize: '11px', marginTop: '8px' }}>{error}</div>
+        )}
       </div>
     </div>
   );
