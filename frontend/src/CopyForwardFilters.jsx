@@ -59,7 +59,7 @@ function CopyForwardFilters() {
   }, []);
 
   const getRowStyle = (params) => {
-    if (!params.data.is_active) return { opacity: 0.65 };
+    if (!params.data?.is_active) return { opacity: 0.65 };
     return null;
   };
 
