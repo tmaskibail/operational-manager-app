@@ -236,6 +236,91 @@ def create_copy_forward_filter(body: CopyForwardFilterCreate):
         raise HTTPException(status_code=500, detail=str(e))
 
 
+@app.put("/api/copy-forward-filters/{record_id}")
+def update_copy_forward_filter(record_id: str, body: CopyForwardFilterUpdate):
+    if body.filter is None and body.is_active is None:
+        raise HTTPException(status_code=400, detail="At least one field (filter or is_active) must be provided")
+
+    now = datetime.now(timezone.utc).isoformat()
+
+    try:
+        if APP_ENV == "local":
+            cursor = local_db_conn.cursor()
+            cursor.execute("SELECT id FROM copy_forward_config WHERE id = ?", (record_id,))
+            if cursor.fetchone() is None:
+                raise HTTPException(status_code=404, detail=f"Record {record_id} not found")
+
+            if body.filter is not None:
+                cursor.execute(
+                    "UPDATE copy_forward_config SET filter = ?, updated_by = ?, update_ts = ? WHERE id = ?",
+                    (json.dumps(body.filter), "system", now, record_id),
+                )
+            if body.is_active is not None:
+                cursor.execute(
+                    "UPDATE copy_forward_config SET is_active = ?, updated_by = ?, update_ts = ? WHERE id = ?",
+                    (int(body.is_active), "system", now, record_id),
+                )
+            local_db_conn.commit()
+
+            cursor.execute(
+                "SELECT id, filter, created_by, create_ts, updated_by, update_ts, is_active"
+                " FROM copy_forward_config WHERE id = ?",
+                (record_id,),
+            )
+            row = cursor.fetchone()
+            return {
+                "id": row[0], "filter": row[1], "created_by": row[2],
+                "create_ts": row[3], "updated_by": row[4], "update_ts": row[5],
+                "is_active": bool(row[6]),
+            }
+        else:
+            connection = sql.connect(
+                server_hostname=os.getenv("DATABRICKS_SERVER_HOSTNAME"),
+                http_path=os.getenv("DATABRICKS_HTTP_PATH"),
+                access_token=os.getenv("DATABRICKS_TOKEN"),
+            )
+            cursor = connection.cursor()
+            cursor.execute(
+                "SELECT id FROM your_catalog.your_schema.copy_forward_config WHERE id = %s",
+                (record_id,),
+            )
+            if cursor.fetchone() is None:
+                cursor.close()
+                connection.close()
+                raise HTTPException(status_code=404, detail=f"Record {record_id} not found")
+
+            if body.filter is not None:
+                cursor.execute(
+                    "UPDATE your_catalog.your_schema.copy_forward_config"
+                    " SET filter = %s, updated_by = %s, update_ts = %s WHERE id = %s",
+                    (json.dumps(body.filter), "system", now, record_id),
+                )
+            if body.is_active is not None:
+                cursor.execute(
+                    "UPDATE your_catalog.your_schema.copy_forward_config"
+                    " SET is_active = %s, updated_by = %s, update_ts = %s WHERE id = %s",
+                    (int(body.is_active), "system", now, record_id),
+                )
+            cursor.execute(
+                "SELECT id, filter, created_by, create_ts, updated_by, update_ts, is_active"
+                " FROM your_catalog.your_schema.copy_forward_config WHERE id = %s",
+                (record_id,),
+            )
+            row = cursor.fetchone()
+            result = {
+                "id": row.id, "filter": row.filter, "created_by": row.created_by,
+                "create_ts": str(row.create_ts), "updated_by": row.updated_by,
+                "update_ts": str(row.update_ts), "is_active": bool(row.is_active),
+            }
+            cursor.close()
+            connection.close()
+            return result
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
 # 4. Mount React static files (Fails gracefully if the dist folder hasn't been built yet)
 if os.path.exists("frontend/dist"):
     app.mount("/", StaticFiles(directory="frontend/dist", html=True), name="static")

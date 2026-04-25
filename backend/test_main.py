@@ -92,3 +92,50 @@ def test_post_copy_forward_filter_increments_row_count(client):
     initial_count = len(client.get("/api/copy-forward-filters").json())
     client.post("/api/copy-forward-filters", json={"filter": {"desk": ["TEST"]}, "is_active": True})
     assert len(client.get("/api/copy-forward-filters").json()) == initial_count + 1
+
+
+def test_put_copy_forward_filter_returns_200(client):
+    record_id = client.get("/api/copy-forward-filters").json()[0]["id"]
+    response = client.put(f"/api/copy-forward-filters/{record_id}", json={"is_active": False})
+    assert response.status_code == 200
+
+
+def test_put_copy_forward_filter_updates_is_active(client):
+    records = client.get("/api/copy-forward-filters").json()
+    record_id = records[0]["id"]
+    original = records[0]["is_active"]
+    data = client.put(f"/api/copy-forward-filters/{record_id}", json={"is_active": not original}).json()
+    assert data["is_active"] == (not original)
+
+
+def test_put_copy_forward_filter_updates_filter(client):
+    record_id = client.get("/api/copy-forward-filters").json()[0]["id"]
+    new_filter = {"desk": ["NEW"], "currency": ["GBP"]}
+    data = client.put(f"/api/copy-forward-filters/{record_id}", json={"filter": new_filter}).json()
+    assert json.loads(data["filter"]) == new_filter
+
+
+def test_put_copy_forward_filter_partial_preserves_unchanged_fields(client):
+    records = client.get("/api/copy-forward-filters").json()
+    record_id = records[0]["id"]
+    original_filter = records[0]["filter"]
+    # Update only is_active — filter must be unchanged
+    data = client.put(f"/api/copy-forward-filters/{record_id}", json={"is_active": False}).json()
+    assert data["filter"] == original_filter
+
+
+def test_put_copy_forward_filter_sets_updated_by_system(client):
+    record_id = client.get("/api/copy-forward-filters").json()[0]["id"]
+    data = client.put(f"/api/copy-forward-filters/{record_id}", json={"is_active": True}).json()
+    assert data["updated_by"] == "system"
+
+
+def test_put_copy_forward_filter_returns_404_for_unknown_id(client):
+    response = client.put("/api/copy-forward-filters/nonexistent-uuid", json={"is_active": True})
+    assert response.status_code == 404
+
+
+def test_put_copy_forward_filter_returns_400_for_empty_body(client):
+    record_id = client.get("/api/copy-forward-filters").json()[0]["id"]
+    response = client.put(f"/api/copy-forward-filters/{record_id}", json={})
+    assert response.status_code == 400
