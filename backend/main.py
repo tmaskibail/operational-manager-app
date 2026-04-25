@@ -1,16 +1,37 @@
+import json
 import os
 import sqlite3
 import uuid
 from contextlib import asynccontextmanager
+from datetime import datetime, timezone
+from typing import Optional
+
+from databricks import sql
 from fastapi import FastAPI, HTTPException
 from fastapi.staticfiles import StaticFiles
-from databricks import sql
+from pydantic import BaseModel
 
 # 1. Determine Environment (Defaults to 'local' if not set)
 APP_ENV = os.getenv("APP_ENV", "local").lower()
 
 # Global variable to hold the in-memory SQLite connection
 local_db_conn = None
+
+# --- Pydantic models ---
+
+class FilterFieldsConfig(BaseModel):
+    fields: list[str]
+
+class CopyForwardFilterCreate(BaseModel):
+    filter: dict
+    is_active: bool
+
+class CopyForwardFilterUpdate(BaseModel):
+    filter: Optional[dict] = None
+    is_active: Optional[bool] = None
+
+# Single source of truth for available filter fields
+FILTER_FIELDS = FilterFieldsConfig(fields=["desk", "currency", "books", "region"])
 
 # 2. Lifespan Manager: Runs on server startup/shutdown
 @asynccontextmanager
@@ -102,6 +123,11 @@ def get_data():
 
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.get("/api/filter-fields")
+def get_filter_fields():
+    return FILTER_FIELDS
 
 
 @app.get("/api/copy-forward-filters")

@@ -41,3 +41,21 @@ def test_get_copy_forward_filters_active_inactive_count(client):
     data = response.json()
     assert sum(1 for r in data if r["is_active"]) == 2
     assert sum(1 for r in data if not r["is_active"]) == 1
+
+
+def test_get_filter_fields_returns_200(client):
+    response = client.get("/api/filter-fields")
+    assert response.status_code == 200
+
+
+def test_get_filter_fields_has_fields_list(client):
+    response = client.get("/api/filter-fields")
+    data = response.json()
+    assert "fields" in data
+    assert isinstance(data["fields"], list)
+    assert len(data["fields"]) > 0
+
+
+def test_get_filter_fields_contains_desk(client):
+    response = client.get("/api/filter-fields")
+    assert "desk" in response.json()["fields"]
