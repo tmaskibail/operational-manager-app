@@ -6,8 +6,12 @@ import 'ag-grid-community/styles/ag-grid.css';
 import 'ag-grid-community/styles/ag-theme-alpine.css';
 
 function FilterTagsRenderer({ value, data }) {
+  if (value == null || data == null) return null;
   try {
     const filter = JSON.parse(value);
+    if (filter === null || typeof filter !== 'object' || Array.isArray(filter)) {
+      return <span>{value}</span>;
+    }
     const tagStyle = data.is_active
       ? { background: '#1a3a5c', color: '#7eb8f7' }
       : { background: '#3a1e1e', color: '#f08080' };
@@ -19,7 +23,7 @@ function FilterTagsRenderer({ value, data }) {
             key={key}
             style={{ ...tagStyle, padding: '2px 6px', borderRadius: '3px', fontSize: '11px' }}
           >
-            {key}: {Array.isArray(val) ? val.join(', ') : val}
+            {key}: {Array.isArray(val) ? val.join(', ') : (typeof val === 'object' && val !== null ? JSON.stringify(val) : val)}
           </span>
         ))}
       </div>
