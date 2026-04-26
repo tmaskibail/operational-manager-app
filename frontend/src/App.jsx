@@ -1,10 +1,12 @@
-import CopyForwardFilters from './CopyForwardFilters';
+import { ThemeProvider } from '@mui/material';
+import { darkTheme } from './components/common/theme';
+import Dashboard from './pages/Dashboard';
 
 function App() {
   return (
-    <div style={{ padding: '16px' }}>
-      <CopyForwardFilters />
-    </div>
+    <ThemeProvider theme={darkTheme}>
+      <Dashboard />
+    </ThemeProvider>
   );
 }
 

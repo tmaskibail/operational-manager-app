@@ -1,0 +1,39 @@
+# Python
+venv/
+__pycache__/
+*.py[cod]
+*.pyo
+*.egg-info/
+.eggs/
+dist/
+build/
+*.so
+.pytest_cache/
+
+# Environment
+.env
+.env_local
+.env.*.local
+
+# Node
+node_modules/
+package-lock.json
+
+# Frontend build
+frontend/dist/
+frontend/dist-ssr/
+
+# Editor
+.vscode/
+.idea/
+*.suo
+*.sw?
+.DS_Store
+
+# Logs
+*.log
+logs/
+
+# Claude / Superpowers
+.claude/
+.superpowers/
